@@ -1,0 +1,272 @@
+{
+  "name": "n8n AUTOMATION - Google Sheets to Gmail",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "https://drive.google.com/file/d/1GRB4d9AZmxDatL3zBYBvPrCZafyM7esT/view?usp=sharing",
+          "mode": "url"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -112,
+        0
+      ],
+      "id": "2e03a864-8d91-4f42-bc85-461b8cefc13d",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "aDAp8jelPkp4W7B2",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "headerRow": true
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        48,
+        0
+      ],
+      "id": "3120e09c-0d41-4bd2-90e0-3c1d1df15f56",
+      "name": "Extract from File",
+      "alwaysOutputData": false,
+      "executeOnce": false,
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "4d69fe60-0679-4137-9e7a-4477677e0003",
+              "leftValue": "={{ $json.Fee_Paid }}",
+              "rightValue": "No",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "8b1b1be6-a3be-42b8-b04f-857f4eed21ae",
+              "leftValue": "={{ $json.City }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "ec6caa6b-a762-40b3-bfe6-954c71f2ec68",
+              "leftValue": "={{ $json.Phone_Valid }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "3f4d0132-eeeb-4c75-9507-31cbf9cd17d4",
+              "leftValue": "={{ $json.Email_Valid }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        368,
+        0
+      ],
+      "id": "18b20800-2c02-41b0-842f-15d9119fbd5a",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "jsCode": "function collapseSpaces(val) {\n  return String(val ?? '').trim().replace(/\\s+/g, ' ');\n}\n\nfunction toTitleCase(val) {\n  const cleaned = collapseSpaces(val).toLowerCase();\n  if (!cleaned) return null;\n  return cleaned.replace(/\\b\\w+/g, (word) =>\n    word.charAt(0).toUpperCase() + word.slice(1)\n  );\n}\n\nfunction normalizeCourse(val) {\n  const key = collapseSpaces(val).toLowerCase();\n  const map = {\n    python: 'Python',\n    'machine learning': 'Machine Learning',\n    ml: 'Machine Learning',\n    'data science': 'Data Science',\n    ds: 'Data Science',\n  };\n  return map[key] ?? toTitleCase(val);\n}\n\nfunction normalizeYesNo(val) {\n  const key = collapseSpaces(val).toLowerCase();\n  if (['yes', 'y', 'true', '1'].includes(key)) return 'Yes';\n  if (['no', 'n', 'false', '0'].includes(key)) return 'No';\n  return toTitleCase(val);\n}\n\nfunction cleanPhone(val) {\n  if (val === undefined || val === null) return null;\n  const digits = String(val).replace(/\\D+/g, '');\n  return digits.length > 0 ? digits : null;\n}\n\nfunction toIsoDate(ddMmYyyy) {\n  const match = collapseSpaces(ddMmYyyy).match(/^(\\d{2})-(\\d{2})-(\\d{4})$/);\n  if (!match) return null;\n  const [, dd, mm, yyyy] = match;\n  return `${yyyy}-${mm}-${dd}`;\n}\n\nconst emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\n\nreturn items.map((item) => {\n  const d = item.json;\n  const email = collapseSpaces(d.Email).toLowerCase() || null;\n  const phone = cleanPhone(d.Phone);\n\n  return {\n    json: {\n      Student_ID: collapseSpaces(d.Student_ID).toUpperCase(),\n      Name: toTitleCase(d.Name),\n      Email: email,\n      Email_Valid: email ? emailRegex.test(email) : false,\n      Phone: phone,\n      Phone_Valid: phone ? phone.length === 10 : false,\n      Course: normalizeCourse(d.Course),\n      Fee_Paid: normalizeYesNo(d.Fee_Paid),\n      City: toTitleCase(d.City),\n      Enrolled_Date: collapseSpaces(d.Enrolled_Date),\n      Enrolled_Date_ISO: toIsoDate(d.Enrolled_Date),\n    },\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "208fa341-c646-4186-83ef-23d7a5f5e391",
+      "name": "Code in JavaScript",
+      "alwaysOutputData": false,
+      "executeOnce": false,
+      "retryOnFail": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        0
+      ],
+      "id": "a26e804e-cc16-4266-8689-b07af7092cee",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "502ba81e-0028-41be-98e3-979a3d2c22ae",
+              "name": "Subject",
+              "value": "Data Summary from Google Sheet",
+              "type": "string"
+            },
+            {
+              "id": "bbf34687-92a2-4662-adb3-d623e6863fbe",
+              "name": "Body",
+              "value": "={{ \n  '<p>Hi,</p>' +\n  '<p>Here is the latest data from the sheet:</p>' +\n  '<ul>' +\n  '<li><b>Name:</b> ' + $json.Name + '</li>' +\n  '<li><b>Course:</b> ' + $json.Course + '</li>' +\n  '<li><b>Fee_Paid:</b> ' + $json.Fee_Paid + '</li>' +\n  '</ul>' +\n  '<p>Thanks &amp; Regards,<br>Suresh Kumar C</p>'\n}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        528,
+        0
+      ],
+      "id": "75fa5edf-a96d-42b5-86d4-c5ee9ced6c53",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "sendTo": "csureshsk@yahoo.in",
+        "subject": "={{ $json.Subject }}",
+        "message": "={{ $json.Body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "40b5d709-467e-440f-bf53-c478ee4dabe5",
+      "name": "Send a message",
+      "webhookId": "11651ff5-9ef5-4daf-ac99-f12e9c83016a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "A6OwpbGuV18OweQK",
+          "name": "Gmail account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e6a5f608-5eaf-42a3-8932-e9415948e362",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "95ef9ee4045619e7f016c716891f6a9d00feebcdf2812d2ba1ab18388ad52d7d"
+  },
+  "nodeGroups": [],
+  "id": "UNbRORx9C7tmXfOn",
+  "tags": []
+}
